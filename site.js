@@ -390,6 +390,27 @@ const Stats = (() => {
   const sessionHex = Array.from(sessionBytes, byte => byte.toString(16).padStart(2, '0')).join('');
   const sessionId = [sessionHex.slice(0, 8), sessionHex.slice(8, 12), sessionHex.slice(12, 16),
     sessionHex.slice(16, 20), sessionHex.slice(20)].join('-');
+  // Session replays: PostHog's script records how the page moves, scrolls and is
+  // clicked, with anything typed hidden, under the same per-visit ID and session as
+  // the counts. Kept in memory only, like everything else here: no cookies.
+  if (LIVE) {
+    const script = document.createElement('script');
+    script.src = HOST + '/static/array.js';
+    script.async = true;
+    script.onload = () => window.posthog?.init(TOKEN, {
+      api_host: HOST,
+      ui_host: 'https://eu.posthog.com',
+      persistence: 'memory',
+      person_profiles: 'never',
+      autocapture: false,
+      capture_pageview: false,
+      capture_pageleave: false,
+      disable_surveys: true,
+      bootstrap: { distinctID: id, sessionID: sessionId },
+      session_recording: { maskAllInputs: true },
+    });
+    document.head.append(script);
+  }
   const started = performance.now();
   const query = new URLSearchParams(location.search);
   let referrer = '';
